@@ -1,0 +1,34 @@
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Build artifacts
+basic
+coverage/
+security-report.json
+deps.png
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Go
+vendor/
+
+# Embedded UI dist (built from web/, copied during make build)
+pkg/admin/dist/
+
+# Node
+web/node_modules/
+web/dist/

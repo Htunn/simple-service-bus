@@ -1,0 +1,207 @@
+version: "3.8"
+
+services:
+  # Simple Service Bus Server
+  ssb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simple-service-bus
+    ports:
+      - "8080:8080" # HTTP API
+      - "8081:8081" # gRPC
+      - "8082:8082" # WebSocket
+      - "8083:8083" # GraphQL
+      - "1883:1883" # MQTT
+      - "5672:5672" # AMQP
+      - "9092:9092" # Kafka
+      - "9090:9090" # Metrics
+      - "8088:8088" # Health
+    environment:
+      - SSB_LOG_LEVEL=info
+      - SSB_SERVER_ADDRESS=0.0.0.0
+      - SSB_BROKER_TYPE=memory
+      - SSB_STORE_TYPE=memory
+      - SSB_DISCOVERY_ENABLED=true
+      - SSB_METRICS_ENABLED=true
+      - SSB_TRACING_ENABLED=false
+    volumes:
+      - ./configs:/etc/ssb/configs:ro
+      - ssb-data:/var/lib/ssb
+    networks:
+      - ssb-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/ssb", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Redis for persistence (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: ssb-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - ssb-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+  # NATS for messaging
+  nats:
+    image: nats:latest
+    container_name: ssb-nats
+    ports:
+      - "4222:4222" # Client connections
+      - "8222:8222" # HTTP management
+      - "6222:6222" # Cluster routes
+    networks:
+      - ssb-network
+    restart: unless-stopped
+    command: ["-js", "-m", "8222"]
+
+  # Kafka for event streaming
+  kafka:
+    image: bitnami/kafka:latest
+    container_name: ssb-kafka
+    ports:
+      - "9093:9093"
+    environment:
+      - KAFKA_CFG_NODE_ID=0
+      - KAFKA_CFG_PROCESS_ROLES=controller,broker
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+    volumes:
+      - kafka-data:/bitnami/kafka
+    networks:
+      - ssb-network
+    restart: unless-stopped
+
+  # RabbitMQ for AMQP
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: ssb-rabbitmq
+    ports:
+      - "5673:5672" # AMQP
+      - "15672:15672" # Management UI
+    environment:
+      - RABBITMQ_DEFAULT_USER=admin
+      - RABBITMQ_DEFAULT_PASS=admin
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - ssb-network
+    restart: unless-stopped
+
+  # Mosquitto for MQTT
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: ssb-mosquitto
+    ports:
+      - "1884:1883" # MQTT
+      - "9001:9001" # WebSocket
+    volumes:
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-logs:/mosquitto/log
+      - ./deploy/docker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    networks:
+      - ssb-network
+    restart: unless-stopped
+
+  # PostgreSQL for metadata storage
+  postgres:
+    image: postgres:16-alpine
+    container_name: ssb-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=ssb
+      - POSTGRES_USER=ssb
+      - POSTGRES_PASSWORD=ssb_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - ssb-network
+    restart: unless-stopped
+
+  # Prometheus for metrics
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ssb-prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./deploy/docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - ssb-network
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: ssb-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./deploy/docker/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deploy/docker/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    networks:
+      - ssb-network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+  # Jaeger for distributed tracing
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: ssb-jaeger
+    ports:
+      - "5775:5775/udp"
+      - "6831:6831/udp"
+      - "6832:6832/udp"
+      - "5778:5778"
+      - "16686:16686" # UI
+      - "14268:14268"
+      - "14250:14250"
+      - "9411:9411"
+    environment:
+      - COLLECTOR_ZIPKIN_HOST_PORT=:9411
+    networks:
+      - ssb-network
+    restart: unless-stopped
+
+networks:
+  ssb-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  ssb-data:
+  redis-data:
+  kafka-data:
+  rabbitmq-data:
+  mosquitto-data:
+  mosquitto-logs:
+  postgres-data:
+  prometheus-data:
+  grafana-data:

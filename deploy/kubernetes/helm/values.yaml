@@ -1,0 +1,71 @@
+replicaCount: 1
+
+image:
+  repository: simple-service-bus
+  pullPolicy: IfNotPresent
+  tag: ""
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+
+podAnnotations: {}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  httpPort: 8080
+  grpcPort: 8081
+  wsPort: 8082
+  metricsPort: 9090
+  healthPort: 8088
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 64Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+env:
+  SSB_LOG_LEVEL: info
+  SSB_BROKER_TYPE: memory
+  SSB_STORE_TYPE: memory
+  SSB_DISCOVERY_ENABLED: "true"
+  SSB_METRICS_ENABLED: "true"
+  SSB_TRACING_ENABLED: "false"
+
+config: {}
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: health
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: health
+  initialDelaySeconds: 3
+  periodSeconds: 5

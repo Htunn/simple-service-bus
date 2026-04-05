@@ -1,0 +1,50 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# CI/CD
+.github
+
+# Documentation
+*.md
+docs/
+examples/
+
+# Build artifacts
+bin/
+dist/
+*.out
+coverage.txt
+coverage.html
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dependencies
+vendor/
+
+# Test files
+*_test.go
+
+# Deployment
+deploy/
+kubernetes/
+helm/
+
+# Web assets (if not needed in container)
+web/node_modules/
+web/dist/
+
+# Other
+tmp/
+temp/
+*.log

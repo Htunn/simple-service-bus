@@ -1,0 +1,233 @@
+project_name: simple-service-bus
+
+before:
+  hooks:
+    - go mod tidy
+    - go mod download
+
+builds:
+  - id: ssb
+    main: ./cmd/ssb
+    binary: ssb
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+      - arm
+    goarm:
+      - 6
+      - 7
+    ignore:
+      - goos: windows
+        goarch: arm64
+      - goos: windows
+        goarch: arm
+    ldflags:
+      - -s -w
+      - -X main.Version={{.Version}}
+      - -X main.Commit={{.Commit}}
+      - -X main.BuildTime={{.Date}}
+      - -X main.BuiltBy=goreleaser
+
+  - id: ssbctl
+    main: ./cmd/ssbctl
+    binary: ssbctl
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+      - arm
+    goarm:
+      - 6
+      - 7
+    ignore:
+      - goos: windows
+        goarch: arm64
+      - goos: windows
+        goarch: arm
+    ldflags:
+      - -s -w
+      - -X main.Version={{.Version}}
+      - -X main.Commit={{.Commit}}
+      - -X main.BuildTime={{.Date}}
+      - -X main.BuiltBy=goreleaser
+
+archives:
+  - id: default
+    format: tar.gz
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    format_overrides:
+      - goos: windows
+        format: zip
+    files:
+      - LICENSE
+      - README.md
+      - CONTRIBUTING.md
+      - docs/*
+      - examples/*
+
+checksum:
+  name_template: 'checksums.txt'
+  algorithm: sha256
+
+snapshot:
+  name_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+      - '^ci:'
+      - typo
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
+      order: 1
+    - title: Performance improvements
+      regexp: '^.*?perf(\([[:word:]]+\))??!?:.+$'
+      order: 2
+    - title: Refactorings
+      regexp: '^.*?refactor(\([[:word:]]+\))??!?:.+$'
+      order: 3
+    - title: Others
+      order: 999
+
+dockers:
+  - image_templates:
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:{{ .Tag }}-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}.{{ .Minor }}-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:latest-amd64"
+    use: buildx
+    dockerfile: deploy/docker/Dockerfile
+    build_flag_templates:
+      - "--platform=linux/amd64"
+      - "--label=org.opencontainers.image.created={{.Date}}"
+      - "--label=org.opencontainers.image.title={{.ProjectName}}"
+      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
+      - "--label=org.opencontainers.image.version={{.Version}}"
+      - "--label=org.opencontainers.image.source={{.GitURL}}"
+
+  - image_templates:
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:{{ .Tag }}-arm64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}-arm64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}.{{ .Minor }}-arm64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:latest-arm64"
+    use: buildx
+    dockerfile: deploy/docker/Dockerfile
+    build_flag_templates:
+      - "--platform=linux/arm64"
+      - "--label=org.opencontainers.image.created={{.Date}}"
+      - "--label=org.opencontainers.image.title={{.ProjectName}}"
+      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
+      - "--label=org.opencontainers.image.version={{.Version}}"
+      - "--label=org.opencontainers.image.source={{.GitURL}}"
+    goarch: arm64
+
+docker_manifests:
+  - name_template: "ghcr.io/simple-service-bus/{{.ProjectName}}:{{ .Tag }}"
+    image_templates:
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:{{ .Tag }}-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:{{ .Tag }}-arm64"
+
+  - name_template: "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}"
+    image_templates:
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}-arm64"
+
+  - name_template: "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}.{{ .Minor }}"
+    image_templates:
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}.{{ .Minor }}-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:v{{ .Major }}.{{ .Minor }}-arm64"
+
+  - name_template: "ghcr.io/simple-service-bus/{{.ProjectName}}:latest"
+    image_templates:
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:latest-amd64"
+      - "ghcr.io/simple-service-bus/{{.ProjectName}}:latest-arm64"
+
+release:
+  github:
+    owner: simple-service-bus
+    name: simple-service-bus
+  draft: false
+  prerelease: auto
+  name_template: "{{.ProjectName}} v{{.Version}}"
+  footer: |
+    ## Docker Images
+    ```
+    docker pull ghcr.io/simple-service-bus/simple-service-bus:{{.Tag}}
+    ```
+
+    ## Installation
+    
+    ### Binary
+    Download the appropriate binary for your platform from the assets below.
+    
+    ### Using Go
+    ```bash
+    go install github.com/htunn/simple-service-bus/cmd/ssb@{{.Tag}}
+    go install github.com/htunn/simple-service-bus/cmd/ssbctl@{{.Tag}}
+    ```
+    
+    ### Using Helm
+    ```bash
+    helm repo add ssb https://simple-service-bus.github.io/helm-charts
+    helm install my-ssb ssb/simple-service-bus --version {{.Version}}
+    ```
+
+signs:
+  - artifacts: checksum
+    cmd: gpg
+    args:
+      - "--batch"
+      - "-u"
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - "--output"
+      - "${signature}"
+      - "--detach-sign"
+      - "${artifact}"
+
+sboms:
+  - artifacts: archive
+    documents:
+      - "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}.sbom"
+
+announce:
+  skip: '{{gt .Patch 0}}'  # Only announce major and minor releases
+
+  discord:
+    enabled: false
+    message_template: 'Simple Service Bus {{ .Tag }} is out! Check it out at {{ .ReleaseURL }}'
+
+  slack:
+    enabled: false
+    message_template: 'Simple Service Bus {{ .Tag }} is out!'
+    channel: '#releases'
+
+  twitter:
+    enabled: false
+    message_template: 'Simple Service Bus {{ .Tag }} is out! 🚀'

@@ -1,0 +1,197 @@
+run:
+  timeout: 5m
+  tests: false
+  build-tags:
+    - integration
+
+linters:
+  enable:
+    - errcheck        # Check for unchecked errors
+    - gosimple        # Simplify code suggestions
+    - govet           # Reports suspicious constructs
+    - ineffassign     # Detect ineffectual assignments
+    - staticcheck     # Tons of static analysis checks
+    - typecheck       # Type check Go code
+    - unused          # Check for unused constants, variables, functions and types
+    - gofmt           # Check whether code was gofmt-ed
+    - goimports       # Check import statements are formatted
+    - misspell        # Finds commonly misspelled English words
+    - revive          # Fast, configurable, extensible, flexible, and beautiful linter for Go
+    - gosec           # Security problems
+    - gocritic        # Provides diagnostics that check for bugs, performance and style issues
+    - gocyclo         # Computes and checks the cyclomatic complexity of functions
+    - dupl            # Tool for code clone detection
+    - unconvert       # Remove unnecessary type conversions
+    - unparam         # Reports unused function parameters
+    - prealloc        # Find slice declarations that could potentially be preallocated
+    - nakedret        # Finds naked returns in functions greater than a specified function length
+    - goconst         # Finds repeated strings that could be replaced by a constant
+    - bodyclose       # Checks whether HTTP response body is closed successfully
+    - nolintlint      # Reports ill-formed or insufficient nolint directives
+    - exportloopref   # Checks for pointers to enclosing loop variables
+    - gci             # Controls package import order and makes it always deterministic
+    - godot           # Check if comments end in a period
+    - errorlint       # Find code that will cause problems with the error wrapping scheme
+    - dogsled         # Checks assignments with too many blank identifiers
+
+  disable:
+    - gomodguard      # Too many false positives for dependencies
+    - testpackage     # Enforces separate test package (too strict)
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+    exclude-functions:
+      - io/ioutil.ReadFile
+      - io.Copy(*bytes.Buffer)
+      - io.Copy(os.Stdout)
+
+  govet:
+    enable-all: true
+    disable:
+      - shadow
+      - fieldalignment  # Too noisy for now
+
+  gofmt:
+    simplify: true
+
+  goimports:
+    local-prefixes: github.com/htunn/simple-service-bus
+
+  misspell:
+    locale: US
+
+  revive:
+    confidence: 0.8
+    rules:
+      - name: blank-imports
+      - name: context-as-argument
+      - name: context-keys-type
+      - name: dot-imports
+      - name: error-return
+      - name: error-strings
+      - name: error-naming
+      - name: exported
+      - name: if-return
+      - name: increment-decrement
+      - name: var-naming
+      - name: var-declaration
+      - name: package-comments
+      - name: range
+      - name: receiver-naming
+      - name: time-naming
+      - name: unexported-return
+      - name: indent-error-flow
+      - name: errorf
+      - name: empty-block
+      - name: superfluous-else
+      - name: unused-parameter
+      - name: unreachable-code
+      - name: redefines-builtin-id
+
+  gosec:
+    excludes:
+      - G104  # Audit errors not checked (covered by errcheck)
+      - G304  # File path provided as taint input (too many false positives)
+    config:
+      G111:
+        pattern: "(?i)passwd|pass|password|pwd|secret|token|api_key"
+
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - experimental
+      - opinionated
+      - performance
+      - style
+    disabled-checks:
+      - whyNoLint
+      - hugeParam
+
+  gocyclo:
+    min-complexity: 15
+
+  dupl:
+    threshold: 100
+
+  goconst:
+    min-len: 3
+    min-occurrences: 3
+    ignore-tests: true
+
+  nakedret:
+    max-func-lines: 30
+
+  prealloc:
+    simple: true
+    range-loops: true
+    for-loops: true
+
+  unparam:
+    check-exported: false
+
+  gci:
+    sections:
+      - standard
+      - default
+      - prefix(github.com/htunn/simple-service-bus)
+    section-separators:
+      - newLine
+
+  godot:
+    scope: declarations
+    capital: true
+
+  errorlint:
+    errorf: true
+    asserts: true
+    comparison: true
+
+issues:
+  exclude-use-default: false
+  exclude-rules:
+    # Exclude some linters from running on tests files
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - errcheck
+        - dupl
+        - gosec
+        - goconst
+        - funlen
+
+    # Exclude known linters from partially hard-vendored code
+    - path: pkg/.*vendor/.*
+      linters:
+        - all
+
+    # Exclude linters for generated code
+    - path: \.pb\.go$
+      linters:
+        - all
+
+    # Exclude shadow check for err variable which is very common
+    - text: "shadow: declaration of \"err\""
+      linters:
+        - govet
+
+    # Exclude some staticcheck messages
+    - linters:
+        - staticcheck
+      text: "SA9003:"
+
+    # Exclude lll issues for long lines with go:generate
+    - linters:
+        - lll
+      source: "^//go:generate "
+
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+output:
+  format: colored-line-number
+  print-issued-lines: true
+  print-linter-name: true
+  uniq-by-line: true
+  sort-results: true

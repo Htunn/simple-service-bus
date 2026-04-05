@@ -1,0 +1,32 @@
+[Unit]
+Description=Simple Service Bus
+Documentation=https://github.com/htunn/simple-service-bus
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ssb
+Group=ssb
+ExecStart=/usr/local/bin/ssb
+Restart=on-failure
+RestartSec=5s
+LimitNOFILE=65535
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ssb
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+# Environment
+Environment=SSB_LOG_LEVEL=info
+Environment=SSB_BROKER_TYPE=memory
+Environment=SSB_STORE_TYPE=memory
+EnvironmentFile=-/etc/ssb/environment
+
+[Install]
+WantedBy=multi-user.target

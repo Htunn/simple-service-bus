@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simple-service-bus
+  labels:
+    app: simple-service-bus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: simple-service-bus
+  template:
+    metadata:
+      labels:
+        app: simple-service-bus
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+      containers:
+        - name: ssb
+          image: simple-service-bus:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 8081
+            - name: ws
+              containerPort: 8082
+            - name: metrics
+              containerPort: 9090
+            - name: health
+              containerPort: 8088
+          env:
+            - name: SSB_LOG_LEVEL
+              value: "info"
+            - name: SSB_BROKER_TYPE
+              value: "memory"
+            - name: SSB_STORE_TYPE
+              value: "memory"
+            - name: SSB_METRICS_ENABLED
+              value: "true"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
