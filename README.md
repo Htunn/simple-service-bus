@@ -410,24 +410,6 @@ Inspired by modern messaging frameworks:
 - [Dapr](https://dapr.io/) - Distributed application runtime
 - [go-micro](https://github.com/go-micro/go-micro) - Microservices framework
 
-## 📞 Support
-
-- 📧 Email: support@simple-service-bus.dev
-- 💬 Discussions: [GitHub Discussions](https://github.com/htunn/simple-service-bus/discussions)
-- 🐛 Issues: [GitHub Issues](https://github.com/htunn/simple-service-bus/issues)
-- 📖 Docs: https://docs.simple-service-bus.dev
-
-## 🗺️ Roadmap
-
-- [x] Core message bus engine
-- [x] Multi-protocol support
-- [x] Pluggable brokers
-- [ ] Schema registry
-- [ ] Multi-tenancy
-- [ ] Native Kubernetes operator
-- [ ] BPMN workflow engine
-- [ ] Commercial support offerings
-
 ---
 
 **Built with ❤️ by the Simple Service Bus Contributor**
